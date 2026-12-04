@@ -12,6 +12,7 @@ export class HealthController {
     return {
       status: 'ok',
       service: 'oltin-vodiy-clinic-api',
+      storage: process.env.SKIP_DB_CONNECT === 'true' ? 'in-memory' : 'postgresql',
       timestamp: new Date().toISOString(),
     };
   }

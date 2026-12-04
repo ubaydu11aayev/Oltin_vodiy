@@ -1,7 +1,11 @@
 import { io, Socket } from 'socket.io-client';
 import { useConnectionStore } from '../stores/useConnectionStore';
 
-const WS_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1').replace('/api/v1', '');
+const WS_URL = import.meta.env.VITE_API_URL
+  ? import.meta.env.VITE_API_URL.replace('/api/v1', '')
+  : import.meta.env.PROD && window.location.protocol !== 'file:'
+    ? ''
+    : 'http://localhost:3000';
 
 let socket: Socket | null = null;
 

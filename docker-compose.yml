@@ -59,6 +59,8 @@ services:
     env_file:
       - .env
     environment:
+      NODE_ENV: production
+      SKIP_DB_CONNECT: "false"
       DATABASE_URL: postgresql://${POSTGRES_USER:-clinic_user}:${POSTGRES_PASSWORD:-clinic_secret_change_me}@postgres:5432/${POSTGRES_DB:-oltin_vodiy_clinic}?schema=public
       REDIS_HOST: redis
       MINIO_ENDPOINT: minio
@@ -72,6 +74,15 @@ services:
       minio:
         condition: service_healthy
 
+  web:
+    build:
+      context: ./desktop
+      dockerfile: Dockerfile
+    container_name: clinic_web
+    restart: unless-stopped
+    depends_on:
+      - api
+
   nginx:
     image: nginx:1.27-alpine
     container_name: clinic_nginx
@@ -80,13 +91,14 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./deploy/nginx/${NGINX_CONF:-nginx.local.conf}:/etc/nginx/nginx.conf:ro
       - ./deploy/nginx/certs:/etc/nginx/certs:ro
+      - ./deploy/nginx/certbot:/var/www/certbot:ro
     depends_on:
       - api
+      - web
 
 volumes:
   postgres_data:
   redis_data:
   minio_data:
-

@@ -411,6 +411,59 @@ export function createInMemoryPrisma() {
       replaceArr(referrals, saved.referrals);
       replaceArr(payments, saved.payments);
       replaceArr(notifications, saved.notifications);
+    } catch {
+      // ignore corrupt local file
+    }
+  }
+
+  let saveTimer: NodeJS.Timeout | null = null;
+  const persistToDisk = () => {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try {
+        fs.writeFileSync(
+          DATA_FILE,
+          JSON.stringify({
+            users,
+            patients,
+            visits,
+            visitServices,
+            consultations,
+            prescriptions,
+            prescriptionItems,
+            labResults,
+            labResultItems,
+            referrals,
+            payments,
+            notifications,
+          }),
+        );
+      } catch {
+        // ignore write errors
+      }
+    }, 100);
+  };
+
+  if (fs.existsSync(DATA_FILE)) {
+    try {
+      const saved = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
+      const replaceArr = (target: any[], src?: any[]) => {
+        if (Array.isArray(src)) {
+          target.splice(0, target.length, ...src);
+        }
+      };
+      replaceArr(users, saved.users);
+      replaceArr(patients, saved.patients);
+      replaceArr(visits, saved.visits);
+      replaceArr(visitServices, saved.visitServices);
+      replaceArr(consultations, saved.consultations);
+      replaceArr(prescriptions, saved.prescriptions);
+      replaceArr(prescriptionItems, saved.prescriptionItems);
+      replaceArr(labResults, saved.labResults);
+      replaceArr(labResultItems, saved.labResultItems);
+      replaceArr(referrals, saved.referrals);
+      replaceArr(payments, saved.payments);
+      replaceArr(notifications, saved.notifications);
       replaceArr(auditLogs, saved.auditLogs);
     } catch {
       // ignore corrupted local cache

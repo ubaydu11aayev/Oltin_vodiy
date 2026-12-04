@@ -1,39 +1,38 @@
-# Ubuntu VPS Deployment Guide (Oltin Vodiy Clinic)
+# Deployment Guide (Localhost & Custom Domain + HTTPS)
 
-## 1. Server Prerequisites (Ubuntu 22.04 / 24.04)
+## 1. Localhost Deploy (1 Command with Docker)
 ```bash
-sudo apt update && sudo apt upgrade -y
-curl -fsSL https://get.docker.com | sh
-sudo usermod -aG docker $USER
-```
-
-## 2. Configure Environment & TLS Certificates
-1. Clone repository and copy `.env.example` to `.env`:
-   ```bash
-   cp .env.example .env
-   ```
-   Generate strong secrets for `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `ENCRYPTION_KEY` (64 hex chars), and `HASH_HMAC_KEY` (64 hex chars).
-2. Place Let's Encrypt SSL certs in `deploy/nginx/certs/` (`fullchain.pem`, `privkey.pem`), or generate self-signed certs for LAN testing:
-   ```bash
-   mkdir -p deploy/nginx/certs
-   openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
-     -keyout deploy/nginx/certs/privkey.pem \
-     -out deploy/nginx/certs/fullchain.pem \
-     -subj "/CN=clinic.local"
-   ```
-
-## 3. Launch Services & Seed Database
-```bash
+cp .env.example .env
 docker compose up -d --build
-docker exec -it clinic_api npx prisma migrate deploy
 docker exec -it clinic_api npm run prisma:seed
 ```
+- **App UI**: http://localhost
+- **Swagger API Docs**: http://localhost/api/v1/docs
+- **MinIO Console**: http://localhost:9001
 
-## 4. Enable Automatic Daily Backups
+## 2. Custom Domain + Free HTTPS (Ubuntu VPS)
+1. Point your domain DNS `A` record (e.g., `klinika.uz`) to your VPS public IP.
+2. In `.env`, set:
+   ```env
+   CORS_ORIGIN=https://klinika.uz
+   NGINX_CONF=nginx.conf
+   ```
+   (Make sure `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `ENCRYPTION_KEY`, and `HASH_HMAC_KEY` are strong random 64-char hex strings.)
+3. Obtain SSL certificate via Certbot and place `fullchain.pem` & `privkey.pem` in `deploy/nginx/certs/`:
+   ```bash
+   sudo certbot certonly --standalone -d klinika.uz
+   mkdir -p deploy/nginx/certs
+   sudo cp /etc/letsencrypt/live/klinika.uz/fullchain.pem deploy/nginx/certs/
+   sudo cp /etc/letsencrypt/live/klinika.uz/privkey.pem deploy/nginx/certs/
+   docker compose up -d --build
+   docker exec -it clinic_api npm run prisma:seed
+   ```
+4. Your clinic platform will be live at **`https://klinika.uz`** (with automatic HTTP -> HTTPS redirect and WSS WebSockets).
+
+## 3. Automatic Daily DB Backups
 ```bash
 chmod +x deploy/scripts/backup.sh deploy/scripts/restore.sh
 crontab -e
-# Add daily 02:00 AM backup:
+# Daily 02:00 AM backup:
 0 2 * * * /opt/oltin_vodiyy/deploy/scripts/backup.sh >> /var/log/clinic_backup.log 2>&1
 ```
-
