@@ -30,3 +30,23 @@ backups/
 *.sql.gz
 .local-clinic-data.json
 
+
+# --- GitHub'ga yuborilmaydi: maxfiy va og'ir fayllar ---
+.next/
+.data/
+.venv/
+venv/
+__pycache__/
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+*.keystore
+*.jks
+key.properties
+sessions.json
+LOGINLAR.md
+/video_2026-12-14_11-42-54.mp4
+/video_2026-12-14_11-43-01.mp4
+/vidio.mp4
